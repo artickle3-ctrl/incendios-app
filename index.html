@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Mapa Incendios España - Tiempo Real</title>
+  <link rel="manifest" href="manifest.json" />
+  <meta name="theme-color" content="#d9534f" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <link rel="apple-touch-icon" href="icons/icon-192.png" />
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" />
+  <style>
+    body, html { margin: 0; padding: 0; height: 100%; font-family: Arial, sans-serif; background: #222; color: white;}
+    #map { height: 90vh; width: 100%; }
+    header { padding: 0.5em; background-color: #d9534f; text-align: center; font-weight: bold; font-size: 1.2em;}
+    #emergency-btn { position: fixed; top: 1em; right: 1em; background-color: #d9534f; color: white; border: none; border-radius: 8px; padding: 1em 1.4em; font-size: 1em; cursor: pointer; z-index: 1000; box-shadow: 0 0 10px #d9534f; user-select: none;}
+    #emergency-modal { display: none; position: fixed; z-index: 1500; left:0; top:0; right:0; bottom:0; background: rgba(0,0,0,0.8); justify-content: center; align-items: center; color: white; padding: 1em;}
+    #emergency-modal .modal-content { background: #333; padding: 1em 2em; border-radius: 10px; max-width: 400px; text-align: center;}
+    #emergency-modal h2 { margin-top: 0; color: #d9534f;}
+    #emergency-modal p { margin: 0.5em 0;}
+    #emergency-modal a { color: #ff6666; font-weight: bold; text-decoration: none;}
+    #close-btn { margin-top: 1em; background: #d9534f; border: none; padding: 0.5em 1em; border-radius: 6px; cursor: pointer; color: white; font-weight: bold;}
+  </style>
+</head>
+<body>
+  <header>Mapa de Incendios en España - Tiempo Real</header>
+  <button id="emergency-btn">🚨 REPORTAR INCENDIO / EMERGENCIA 112</button>
+  <div id="map"></div>
+  <div id="emergency-modal" role="dialog" aria-modal="true" aria-labelledby="emergency-title" aria-describedby="emergency-desc">
+    <div class="modal-content">
+      <h2 id="emergency-title">Emergencias</h2>
+      <p id="emergency-desc">
+        Llame al <a href="tel:112">112</a> para reportar incendios.<br />
+        Alternativos:<br />
+        Zonas urbanas: <a href="tel:080">080</a><br />
+        Zonas rurales: <a href="tel:085">085</a><br />
+        Los operadores hablan español e inglés.
+      </p>
+      <button id="close-btn">Cerrar</button>
+    </div>
+  </div>
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+  <script>
+    const map = L.map('map').setView([40.0, -3.7], 6);
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { attribution: '© OpenStreetMap', maxZoom: 18 }).addTo(map);
+    const fires = [
+      { lat: 41.3851, lon: 2.1734, brightness: 345.5, confidence: 'high', acq_date: '2025-11-11', acq_time: '1345', satellite: 'VIIRS S-NPP', frp: 12.5 },
+      { lat: 40.4168, lon: -3.7038, brightness: 328.2, confidence: 'nominal', acq_date: '2025-11-11', acq_time: '1420', satellite: 'VIIRS NOAA-20', frp: 8.3 },
+      { lat: 37.3891, lon: -5.9845, brightness: 367.8, confidence: 'high', acq_date: '2025-11-11', acq_time: '1230', satellite: 'VIIRS S-NPP', frp: 18.7 },
+      { lat: 43.2630, lon: -2.9350, brightness: 315.4, confidence: 'low', acq_date: '2025-11-11', acq_time: '1510', satellite: 'MODIS Terra', frp: 5.2 },
+      { lat: 39.4699, lon: -0.3763, brightness: 352.1, confidence: 'high', acq_date: '2025-11-11', acq_time: '1305', satellite: 'VIIRS S-NPP', frp: 15.8 }
+    ];
+    const confidenceColors = { high: '#ff3300', nominal: '#ff9933', low: '#ffcc33' };
+    fires.forEach(fire => {
+      const marker = L.circleMarker([fire.lat, fire.lon], {
+        radius: 6 + (fire.brightness - 300) / 20,
+        fillColor: confidenceColors[fire.confidence],
+        color: '#000', weight: 1, opacity: 1, fillOpacity: 0.8
+      }).addTo(map);
+      const popupContent = `
+        <strong>Detección de incendio</strong><br>
+        Fecha: ${fire.acq_date} Hora: ${fire.acq_time}<br>
+        Satélite: ${fire.satellite}<br>
+        Brillo (Temperatura): ${fire.brightness} K<br>
+        Potencia Radiativa: ${fire.frp} MW<br>
+        Confianza: ${fire.confidence}
+      `;
+      marker.bindPopup(popupContent);
+    });
+    const emergencyBtn = document.getElementById('emergency-btn');
+    const emergencyModal = document.getElementById('emergency-modal');
+    const closeBtn = document.getElementById('close-btn');
+    emergencyBtn.addEventListener('click', () => {
+      emergencyModal.style.display = 'flex';
+    });
+    closeBtn.addEventListener('click', () => {
+      emergencyModal.style.display = 'none';
+    });
+    emergencyModal.addEventListener('click', e => {
+      if (e.target === emergencyModal) {
+        emergencyModal.style.display = 'none';
+      }
+    });
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.register('service-worker.js')
+        .then(() => console.log('Service Worker registrado'));
+    }
+  </script>
+</body>
+</html>
